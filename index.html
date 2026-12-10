@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Absensi Perayaan Natal ST Bhinneka 2026</title>
+  <title>Absensi Perayaan Natal ST Bhinneka</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- SheetJS (Membaca & Export Excel .xlsx langsung di browser) -->
@@ -19,7 +19,7 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-2xl">🎄</span>
-          <h1 class="text-xl md:text-2xl font-bold tracking-tight">Presensi Perayaan Natal ST Bhinneka 2026</h1>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">Presensi Perayaan Natal Univ ST Bhinneka 2026</h1>
         </div>
         <p class="text-red-100 text-xs md:text-sm mt-0.5">Sinkronisasi Cloud Real-Time • Pencarian Cepat Multi-Device</p>
       </div>
@@ -99,7 +99,7 @@
           <input
             type="text"
             id="searchInput"
-            placeholder="Ketik NIM atau Nama Lengkap mahasiswa (contoh: 2301110764 atau Arya)..."
+            placeholder="Ketik NIM, Nama Lengkap, atau Kelas (contoh: 2301110764, Arya, AB A SR)..."
             class="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-300 focus:border-red-600 focus:ring-2 focus:ring-red-200 outline-none text-base transition"
             autocomplete="off"
           />
@@ -325,7 +325,6 @@
 
           statusText.innerHTML = `⏳ Mengunggah ${parsed.length.toLocaleString("id-ID")} data mahasiswa ke Cloud Firebase... Jangan tutup halaman ini.`;
 
-          // Upload per batch 450 dokumen (batas maksimum Firestore 500 operasi per batch)
           for (let i = 0; i < parsed.length; i += 450) {
             const batch = writeBatch(db);
             const chunk = parsed.slice(i, i + 450);
@@ -478,18 +477,23 @@
       const slice = filtered.slice(0, 50);
       container.innerHTML = slice.map((s) => `
         <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${s.hadir ? "bg-emerald-50/50" : "hover:bg-slate-50"}">
-          <div class="space-y-1">
+          <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${s.nim}</span>
-              <h3 class="font-bold text-slate-900 text-base">${s.nama}</h3>
+              <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-slate-200 text-slate-700">${s.nim}</span>
+              <span class="text-sm md:text-base font-extrabold px-3 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 tracking-wide">
+                Kelas ${s.kelas}
+              </span>
               ${s.hadir
-                ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Hadir ${s.waktuHadir ? "• " + s.waktuHadir : ""}</span>`
-                : `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Belum Hadir</span>`
+                ? `<span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Hadir ${s.waktuHadir ? "• " + s.waktuHadir : ""}</span>`
+                : `<span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-500">Belum Hadir</span>`
               }
             </div>
-            <p class="text-xs text-slate-600">
-              ${s.prodi} • Kelas <strong>${s.kelas}</strong> • Angkatan ${s.angkatan} • ${s.agama}
-              ${s.hadir && s.petugas ? `<span class="text-emerald-700 font-medium"> (Oleh: ${s.petugas})</span>` : ""}
+
+            <h3 class="font-bold text-slate-900 text-lg leading-snug">${s.nama}</h3>
+
+            <p class="text-xs md:text-sm text-slate-600">
+              ${s.prodi} • Angkatan <strong>${s.angkatan}</strong> • ${s.agama}
+              ${s.hadir && s.petugas ? `<span class="text-emerald-700 font-semibold"> (Oleh: ${s.petugas})</span>` : ""}
             </p>
           </div>
 
