@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Absensi Perayaan Natal Mahasiswa</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS (Membaca & Export Excel .xlsx langsung di browser) -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen font-sans">
+
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-red-800 via-red-700 to-emerald-800 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-2xl">🎄</span>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">Presensi Perayaan Natal</h1>
+        </div>
+        <p class="text-red-100 text-xs md:text-sm mt-0.5">Sinkronisasi Cloud Real-Time • Pencarian Cepat Multi-Device</p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Input Nama Panitia / Meja -->
+        <div class="flex items-center bg-white/15 backdrop-blur-sm rounded-lg px-3 py-1.5 border border-white/20">
+          <i data-lucide="user-check" class="w-4 h-4 mr-2 text-amber-300"></i>
+          <input
+            type="text"
+            id="petugasInput"
+            placeholder="Nama Panitia / Meja..."
+            class="bg-transparent text-white placeholder-red-200 text-sm focus:outline-none w-40 md:w-48"
+          />
+        </div>
+
+        <!-- Tombol Import Excel -->
+        <label class="cursor-pointer bg-amber-500 hover:bg-amber-600 text-slate-900 font-semibold text-xs md:text-sm px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Muat Excel (.xlsx)</span>
+          <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" class="hidden" />
+        </label>
+
+        <!-- Tombol Export Laporan -->
+        <button
+          onclick="exportToExcel()"
+          class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs md:text-sm px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5 border border-emerald-400/30"
+        >
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Export Rekap</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+    <!-- Status Koneksi & Info Database -->
+    <div id="dbAlert" class="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start sm:items-center gap-2.5 text-sm">
+        <i data-lucide="cloud" class="w-5 h-5 text-blue-600 shrink-0 mt-0.5 sm:mt-0"></i>
+        <span id="dbStatusText">
+          Menghubungkan ke database Cloud Firebase... Jika masih kosong, klik <strong>"Muat Excel (.xlsx)"</strong> untuk mengunggah file data mahasiswa.
+        </span>
+      </div>
+      <span id="syncBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 self-start sm:self-center shrink-0">
+        🟢 Cloud Real-Time Aktif
+      </span>
+    </div>
+
+    <!-- Statistik Kehadiran -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs font-medium text-slate-500 uppercase">Total Terdaftar</p>
+        <p id="statTotal" class="text-2xl md:text-3xl font-bold text-slate-800 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 bg-emerald-50/40">
+        <p class="text-xs font-medium text-emerald-700 uppercase">Sudah Hadir</p>
+        <p id="statHadir" class="text-2xl md:text-3xl font-bold text-emerald-700 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs font-medium text-slate-500 uppercase">Belum Hadir</p>
+        <p id="statBelum" class="text-2xl md:text-3xl font-bold text-rose-600 mt-1">0</p>
+      </div>
+      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-xs font-medium text-slate-500 uppercase">Persentase Hadir</p>
+        <p id="statPersen" class="text-2xl md:text-3xl font-bold text-amber-600 mt-1">0%</p>
+      </div>
+    </div>
+
+    <!-- Kolom Pencarian & Filter -->
+    <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200 space-y-3">
+      <div class="flex flex-col md:flex-row gap-3">
+        <!-- Search Input -->
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="Ketik NIM atau Nama Lengkap mahasiswa (contoh: 2301110764 atau Arya)..."
+            class="w-full pl-11 pr-10 py-3 rounded-xl border border-slate-300 focus:border-red-600 focus:ring-2 focus:ring-red-200 outline-none text-base transition"
+            autocomplete="off"
+          />
+          <button
+            id="clearSearchBtn"
+            onclick="clearSearch()"
+            class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          >
+            <i data-lucide="x-circle" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <!-- Filter Angkatan & Prodi -->
+        <div class="flex gap-2">
+          <select id="filterAngkatan" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-red-600">
+            <option value="">Semua Angkatan</option>
+          </select>
+          <select id="filterProdi" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-red-600 max-w-[180px]">
+            <option value="">Semua Prodi</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tab Status & Tombol Tambah On-The-Spot -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex gap-1.5">
+          <button onclick="setStatusFilter('ALL')" id="tabALL" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white">
+            Semua
+          </button>
+          <button onclick="setStatusFilter('BELUM')" id="tabBELUM" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Belum Hadir
+          </button>
+          <button onclick="setStatusFilter('HADIR')" id="tabHADIR" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200">
+            Sudah Hadir
+          </button>
+        </div>
+
+        <button
+          onclick="openAddModal()"
+          class="text-xs font-semibold text-red-700 hover:text-red-800 bg-red-50 hover:bg-red-100 px-3 py-1.5 rounded-lg border border-red-200 flex items-center gap-1 transition"
+        >
+          <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+          <span>+ Tambah Mahasiswa Dadakan</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Daftar Hasil Pencarian Mahasiswa -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="px-4 py-3 bg-slate-100 border-b border-slate-200 flex justify-between items-center text-xs text-slate-600">
+        <span id="resultCountInfo">Memuat data...</span>
+        <span>Maksimal 50 hasil teratas ditampilkan agar pencarian tetap instan</span>
+      </div>
+
+      <div id="studentList" class="divide-y divide-slate-100">
+        <div class="p-10 text-center text-slate-400">
+          <i data-lucide="loader-2" class="w-10 h-10 mx-auto mb-2 text-slate-300 animate-spin"></i>
+          <p class="font-medium text-slate-600">Memeriksa database Cloud...</p>
+          <p class="text-xs mt-1">Jika database masih kosong, klik tombol <strong>"Muat Excel (.xlsx)"</strong> di pojok kanan atas untuk mengimpor file Excel mahasiswa.</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Modal Tambah Mahasiswa Baru (On-the-spot) -->
+  <div id="addModal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl space-y-4">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-lg text-slate-800">Tambah Mahasiswa On-The-Spot</h3>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-600">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="addStudentForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">NIM *</label>
+          <input type="text" id="newNim" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Contoh: 2601110999" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+          <input type="text" id="newNama" required class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Nama lengkap mahasiswa" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Program Studi</label>
+            <input type="text" id="newProdi" class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="S1 Informatika" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Angkatan</label>
+            <input type="text" id="newAngkatan" class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="2026" />
+          </div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
+            <input type="text" id="newKelas" class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="IF A" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Agama</label>
+            <select id="newAgama" class="w-full px-3 py-2 border rounded-lg text-sm bg-white">
+              <option value="Kristen">Kristen</option>
+              <option value="Katolik">Katolik</option>
+            </select>
+          </div>
+        </div>
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 text-sm text-slate-600 hover:bg-slate-100 rounded-lg">Batal</button>
+          <button type="submit" id="saveNewBtn" class="px-4 py-2 text-sm bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded-lg">Simpan & Tandai Hadir</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import {
+      getFirestore, collection, doc, setDoc, updateDoc, onSnapshot, writeBatch
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // Konfigurasi Firebase Anda
+    const firebaseConfig = {
+      apiKey: "AIzaSyCu9Nxhm36PvgV7l33USSaxcwVEgHlQNhc",
+      authDomain: "aplikasi-absensi-39822.firebaseapp.com",
+      projectId: "aplikasi-absensi-39822",
+      storageBucket: "aplikasi-absensi-39822.firebasestorage.app",
+      messagingSenderId: "236607733809",
+      appId: "1:236607733809:web:eaebb3399f7fff9435d510",
+      measurementId: "G-6DHWXEV4XD"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const COLLECTION_NAME = "mahasiswa_natal_2026";
+
+    // State Aplikasi
+    let allStudents = [];
+    let currentStatusFilter = "ALL";
+    let debounceTimer = null;
+
+    // Inisialisasi Icon & Nama Petugas
+    lucide.createIcons();
+    const petugasInput = document.getElementById("petugasInput");
+    petugasInput.value = localStorage.getItem("natal_petugas") || "";
+    petugasInput.addEventListener("input", (e) => {
+      localStorage.setItem("natal_petugas", e.target.value);
+    });
+
+    // Listener Real-Time ke Firebase Firestore
+    onSnapshot(
+      collection(db, COLLECTION_NAME),
+      (snapshot) => {
+        const list = [];
+        snapshot.forEach((docSnap) => {
+          list.push(docSnap.data());
+        });
+        list.sort((a, b) => (a.no || 99999) - (b.no || 99999));
+        allStudents = list;
+        updateDbBanner();
+        populateDropdownFilters();
+        renderList();
+      },
+      (error) => {
+        console.error("Firestore error:", error);
+        const alertBox = document.getElementById("dbAlert");
+        const statusText = document.getElementById("dbStatusText");
+        alertBox.className = "bg-rose-50 border border-rose-300 text-rose-900 px-4 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+        statusText.innerHTML = `⚠️ Gagal terhubung ke Firestore (${error.message}). Pastikan Firestore Database sudah dibuat dalam mode <strong>Test Mode</strong> di Firebase Console.`;
+        document.getElementById("syncBadge").textContent = "🔴 Koneksi Terputus";
+        document.getElementById("syncBadge").className = "text-xs font-semibold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 shrink-0";
+      }
+    );
+
+    function updateDbBanner() {
+      const alertBox = document.getElementById("dbAlert");
+      const statusText = document.getElementById("dbStatusText");
+      if (allStudents.length > 0) {
+        alertBox.className = "bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+        statusText.innerHTML = `Database Cloud aktif: <strong>${allStudents.length.toLocaleString("id-ID")} mahasiswa</strong> tersinkronisasi untuk semua perangkat panitia.`;
+      } else {
+        alertBox.className = "bg-amber-50 border border-amber-300 text-amber-900 px-4 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3";
+        statusText.innerHTML = `Database Cloud masih kosong. Silakan 1 panitia klik <strong>"Muat Excel (.xlsx)"</strong> dan pilih file <code>data mahasiswa lengkap.xlsx</code>.`;
+      }
+    }
+
+    // =========================================================================
+    // IMPORT FILE EXCEL (.xlsx) LANGSUNG KE FIREBASE CLOUD
+    // =========================================================================
+    document.getElementById("excelFileInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const statusText = document.getElementById("dbStatusText");
+      statusText.innerHTML = `⏳ Membaca file <strong>${file.name}</strong>...`;
+
+      const reader = new FileReader();
+      reader.onload = async (evt) => {
+        try {
+          const data = new Uint8Array(evt.target.result);
+          const workbook = XLSX.read(data, { type: "array" });
+          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
+
+          const parsed = rows.map((r, idx) => ({
+            no: Number(r["No"]) || idx + 1,
+            nim: String(r["NIM"] || "").trim().replace(/\//g, "-"),
+            nama: String(r["Nama Lengkap"] || r["Nama"] || "").trim(),
+            kelas: String(r["Kelas"] || "-").trim(),
+            angkatan: String(r["Angkatan"] || "-").trim(),
+            prodi: String(r["Program Studi"] || "-").trim(),
+            jk: String(r["Jenis Kelamin"] || "-").trim(),
+            agama: String(r["Agama"] || "-").trim(),
+            hadir: String(r["Status"] || "").toLowerCase() === "hadir",
+            waktuHadir: "",
+            petugas: ""
+          })).filter((m) => m.nim && m.nama);
+
+          if (parsed.length === 0) {
+            alert("File Excel kosong atau format kolom tidak sesuai (butuh kolom NIM dan Nama Lengkap).");
+            return;
+          }
+
+          statusText.innerHTML = `⏳ Mengunggah ${parsed.length.toLocaleString("id-ID")} data mahasiswa ke Cloud Firebase... Jangan tutup halaman ini.`;
+
+          // Upload per batch 450 dokumen (batas maksimum Firestore 500 operasi per batch)
+          for (let i = 0; i < parsed.length; i += 450) {
+            const batch = writeBatch(db);
+            const chunk = parsed.slice(i, i + 450);
+            chunk.forEach((student) => {
+              const ref = doc(db, COLLECTION_NAME, student.nim);
+              batch.set(ref, student, { merge: true });
+            });
+            await batch.commit();
+            statusText.innerHTML = `⏳ Mengunggah ke Cloud: ${Math.min(i + 450, parsed.length).toLocaleString("id-ID")} / ${parsed.length.toLocaleString("id-ID")} data...`;
+          }
+
+          alert(`Berhasil mengunggah ${parsed.length.toLocaleString("id-ID")} data mahasiswa ke Cloud! Semua perangkat panitia kini dapat mengaksesnya.`);
+        } catch (err) {
+          console.error(err);
+          alert("Terjadi kesalahan saat mengunggah ke Firebase: " + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    });
+
+    // =========================================================================
+    // TANDAI HADIR / BATAL HADIR (REAL-TIME KE FIRESTORE)
+    // =========================================================================
+    window.toggleAttendance = async function (nim) {
+      const idx = allStudents.findIndex((s) => s.nim === nim);
+      if (idx === -1) return;
+
+      const student = allStudents[idx];
+      const nextStatus = !student.hadir;
+      const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const petugas = petugasInput.value.trim() || "Panitia";
+
+      const updates = {
+        hadir: nextStatus,
+        waktuHadir: nextStatus ? now : "",
+        petugas: nextStatus ? petugas : ""
+      };
+
+      try {
+        const ref = doc(db, COLLECTION_NAME, nim);
+        await updateDoc(ref, updates);
+      } catch (err) {
+        alert("Gagal menyimpan perubahan: " + err.message);
+      }
+    };
+
+    // =========================================================================
+    // PENCARIAN & FILTER INSTAN
+    // =========================================================================
+    const searchInput = document.getElementById("searchInput");
+    const filterAngkatan = document.getElementById("filterAngkatan");
+    const filterProdi = document.getElementById("filterProdi");
+
+    searchInput.addEventListener("input", () => {
+      document.getElementById("clearSearchBtn").classList.toggle("hidden", !searchInput.value);
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(renderList, 100);
+    });
+
+    filterAngkatan.addEventListener("change", renderList);
+    filterProdi.addEventListener("change", renderList);
+
+    window.clearSearch = function () {
+      searchInput.value = "";
+      document.getElementById("clearSearchBtn").classList.add("hidden");
+      searchInput.focus();
+      renderList();
+    };
+
+    window.setStatusFilter = function (status) {
+      currentStatusFilter = status;
+      ["ALL", "BELUM", "HADIR"].forEach((tab) => {
+        const el = document.getElementById("tab" + tab);
+        if (tab === status) {
+          el.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white";
+        } else {
+          el.className = "tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 hover:bg-slate-200";
+        }
+      });
+      renderList();
+    };
+
+    function populateDropdownFilters() {
+      const angkatans = [...new Set(allStudents.map((s) => s.angkatan).filter(Boolean))].sort();
+      const prodis = [...new Set(allStudents.map((s) => s.prodi).filter(Boolean))].sort();
+
+      const curAngkatan = filterAngkatan.value;
+      const curProdi = filterProdi.value;
+
+      filterAngkatan.innerHTML = `<option value="">Semua Angkatan</option>` +
+        angkatans.map((a) => `<option value="${a}" ${a === curAngkatan ? "selected" : ""}>Angkatan ${a}</option>`).join("");
+
+      filterProdi.innerHTML = `<option value="">Semua Prodi</option>` +
+        prodis.map((p) => `<option value="${p}" ${p === curProdi ? "selected" : ""}>${p}</option>`).join("");
+    }
+
+    function renderList() {
+      const total = allStudents.length;
+      const hadirCount = allStudents.filter((s) => s.hadir).length;
+      const belumCount = total - hadirCount;
+      const persen = total > 0 ? ((hadirCount / total) * 100).toFixed(1) : 0;
+
+      document.getElementById("statTotal").textContent = total.toLocaleString("id-ID");
+      document.getElementById("statHadir").textContent = hadirCount.toLocaleString("id-ID");
+      document.getElementById("statBelum").textContent = belumCount.toLocaleString("id-ID");
+      document.getElementById("statPersen").textContent = `${persen}%`;
+
+      const query = searchInput.value.trim().toLowerCase();
+      const angkatanVal = filterAngkatan.value;
+      const prodiVal = filterProdi.value;
+
+      const filtered = allStudents.filter((s) => {
+        if (currentStatusFilter === "HADIR" && !s.hadir) return false;
+        if (currentStatusFilter === "BELUM" && s.hadir) return false;
+        if (angkatanVal && s.angkatan !== angkatanVal) return false;
+        if (prodiVal && s.prodi !== prodiVal) return false;
+        if (query) {
+          return (
+            s.nim.toLowerCase().includes(query) ||
+            s.nama.toLowerCase().includes(query) ||
+            s.kelas.toLowerCase().includes(query)
+          );
+        }
+        return true;
+      });
+
+      document.getElementById("resultCountInfo").textContent =
+        `Ditemukan ${filtered.length.toLocaleString("id-ID")} mahasiswa`;
+
+      const container = document.getElementById("studentList");
+      if (allStudents.length === 0) {
+        container.innerHTML = `
+          <div class="p-10 text-center text-slate-400">
+            <p class="font-medium text-slate-600">Database Cloud masih kosong</p>
+            <p class="text-xs mt-1">Klik tombol <strong>"Muat Excel (.xlsx)"</strong> di pojok kanan atas untuk mengimpor file <code>data mahasiswa lengkap.xlsx</code>.</p>
+          </div>`;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="p-8 text-center text-slate-400">
+            <p class="font-medium text-slate-600">Data mahasiswa tidak ditemukan</p>
+            <p class="text-xs mt-1">Coba periksa kembali NIM/Nama atau gunakan tombol "+ Tambah Mahasiswa Dadakan".</p>
+          </div>`;
+        return;
+      }
+
+      // Batasi render 50 baris teratas agar HP tetap super responsif
+      const slice = filtered.slice(0, 50);
+      container.innerHTML = slice.map((s) => `
+        <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${s.hadir ? "bg-emerald-50/50" : "hover:bg-slate-50"}">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">${s.nim}</span>
+              <h3 class="font-bold text-slate-900 text-base">${s.nama}</h3>
+              ${s.hadir
+                ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">✓ Hadir ${s.waktuHadir ? "• " + s.waktuHadir : ""}</span>`
+                : `<span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">Belum Hadir</span>`
+              }
+            </div>
+            <p class="text-xs text-slate-600">
+              ${s.prodi} • Kelas <strong>${s.kelas}</strong> • Angkatan ${s.angkatan} • ${s.agama}
+              ${s.hadir && s.petugas ? `<span class="text-emerald-700 font-medium"> (Oleh: ${s.petugas})</span>` : ""}
+            </p>
+          </div>
+
+          <div class="shrink-0">
+            ${s.hadir
+              ? `<button onclick="toggleAttendance('${s.nim}')" class="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-semibold border border-rose-300 text-rose-700 hover:bg-rose-50 transition">
+                  Batalkan
+                </button>`
+              : `<button onclick="toggleAttendance('${s.nim}')" class="w-full sm:w-auto px-5 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition">
+                  Tandai Hadir
+                </button>`
+            }
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // =========================================================================
+    // TAMBAH MAHASISWA DADAKAN (ON-THE-SPOT)
+    // =========================================================================
+    window.openAddModal = () => document.getElementById("addModal").classList.remove("hidden");
+    window.closeAddModal = () => document.getElementById("addModal").classList.add("hidden");
+
+    document.getElementById("addStudentForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById("saveNewBtn");
+      btn.disabled = true;
+      btn.textContent = "Menyimpan...";
+
+      const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+      const petugas = petugasInput.value.trim() || "Panitia";
+      const nimClean = document.getElementById("newNim").value.trim().replace(/\//g, "-");
+
+      const newStudent = {
+        no: allStudents.length + 1,
+        nim: nimClean,
+        nama: document.getElementById("newNama").value.trim(),
+        kelas: document.getElementById("newKelas").value.trim() || "-",
+        angkatan: document.getElementById("newAngkatan").value.trim() || "2026",
+        prodi: document.getElementById("newProdi").value.trim() || "-",
+        jk: "-",
+        agama: document.getElementById("newAgama").value,
+        hadir: true,
+        waktuHadir: now,
+        petugas: petugas
+      };
+
+      try {
+        await setDoc(doc(db, COLLECTION_NAME, newStudent.nim), newStudent, { merge: true });
+        e.target.reset();
+        closeAddModal();
+      } catch (err) {
+        alert("Gagal menambah mahasiswa: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Simpan & Tandai Hadir";
+      }
+    });
+
+    // =========================================================================
+    // EXPORT HASIL ABSENSI KE EXCEL (.xlsx)
+    // =========================================================================
+    window.exportToExcel = function () {
+      if (allStudents.length === 0) {
+        alert("Belum ada data untuk di-export.");
+        return;
+      }
+      const exportRows = allStudents.map((s, index) => ({
+        "No": s.no || index + 1,
+        "NIM": s.nim,
+        "Nama Lengkap": s.nama,
+        "Kelas": s.kelas,
+        "Angkatan": s.angkatan,
+        "Program Studi": s.prodi,
+        "Jenis Kelamin": s.jk,
+        "Agama": s.agama,
+        "Status": s.hadir ? "Hadir" : "Belum Hadir",
+        "Waktu Hadir": s.waktuHadir || "-",
+        "Diabsen Oleh": s.petugas || "-"
+      }));
+
+      const ws = XLSX.utils.json_to_sheet(exportRows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Rekap Absensi Natal");
+      XLSX.writeFile(wb, "Rekap_Absensi_Natal_Mahasiswa.xlsx");
+    };
+  </script>
+</body>
+</html>
