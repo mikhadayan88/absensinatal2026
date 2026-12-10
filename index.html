@@ -19,9 +19,9 @@
       <div>
         <div class="flex items-center gap-2">
           <span class="text-2xl">🎄</span>
-          <h1 class="text-xl md:text-2xl font-bold tracking-tight">Presensi Perayaan Natal Univ ST Bhinneka 2026</h1>
+          <h1 class="text-xl md:text-2xl font-bold tracking-tight">Presensi Perayaan Natal Univ ST Bhinneka</h1>
         </div>
-        <p class="text-red-100 text-xs md:text-sm mt-0.5">Sinkronisasi Cloud Real-Time • Pencarian Cepat Multi-Device</p>
+        <p class="text-red-100 text-xs md:text-sm mt-0.5">Pembagian Sesi 1 & Sesi 2 • Sinkronisasi Cloud Real-Time</p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
@@ -55,7 +55,7 @@
     </div>
   </header>
 
-  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-5">
 
     <!-- Status Koneksi & Info Database -->
     <div id="dbAlert" class="bg-blue-50 border border-blue-200 text-blue-900 px-4 py-3 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -70,23 +70,31 @@
       </span>
     </div>
 
-    <!-- Statistik Kehadiran -->
-    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-4">
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-medium text-slate-500 uppercase">Total Terdaftar</p>
-        <p id="statTotal" class="text-2xl md:text-3xl font-bold text-slate-800 mt-1">0</p>
+    <!-- Statistik Kehadiran Global & Per Sesi -->
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-3">
+      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Terdaftar</p>
+        <p id="statTotal" class="text-2xl font-bold text-slate-800 mt-0.5">0</p>
       </div>
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-emerald-200 bg-emerald-50/40">
-        <p class="text-xs font-medium text-emerald-700 uppercase">Sudah Hadir</p>
-        <p id="statHadir" class="text-2xl md:text-3xl font-bold text-emerald-700 mt-1">0</p>
+      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-emerald-200 bg-emerald-50/40">
+        <p class="text-[11px] font-semibold text-emerald-700 uppercase">Total Hadir</p>
+        <p id="statHadir" class="text-2xl font-bold text-emerald-700 mt-0.5">0</p>
       </div>
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-medium text-slate-500 uppercase">Belum Hadir</p>
-        <p id="statBelum" class="text-2xl md:text-3xl font-bold text-rose-600 mt-1">0</p>
+      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase">Belum Hadir</p>
+        <p id="statBelum" class="text-2xl font-bold text-rose-600 mt-0.5">0</p>
       </div>
-      <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
-        <p class="text-xs font-medium text-slate-500 uppercase">Persentase Hadir</p>
-        <p id="statPersen" class="text-2xl md:text-3xl font-bold text-amber-600 mt-1">0%</p>
+      <div class="bg-white p-3.5 rounded-xl shadow-sm border border-slate-200">
+        <p class="text-[11px] font-semibold text-slate-500 uppercase">Persentase</p>
+        <p id="statPersen" class="text-2xl font-bold text-amber-600 mt-0.5">0%</p>
+      </div>
+      <div class="bg-indigo-50/70 p-3.5 rounded-xl shadow-sm border border-indigo-200">
+        <p class="text-[11px] font-bold text-indigo-800 uppercase">Hadir Sesi 1</p>
+        <p id="statSesi1" class="text-xl font-extrabold text-indigo-900 mt-0.5">0 / 0</p>
+      </div>
+      <div class="bg-purple-50/70 p-3.5 rounded-xl shadow-sm border border-purple-200">
+        <p class="text-[11px] font-bold text-purple-800 uppercase">Hadir Sesi 2</p>
+        <p id="statSesi2" class="text-xl font-extrabold text-purple-900 mt-0.5">0 / 0</p>
       </div>
     </div>
 
@@ -112,8 +120,13 @@
           </button>
         </div>
 
-        <!-- Filter Angkatan & Prodi -->
-        <div class="flex gap-2">
+        <!-- Filter Sesi, Angkatan & Prodi -->
+        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+          <select id="filterSesi" class="px-3 py-2.5 rounded-xl border border-indigo-300 text-sm font-semibold text-indigo-900 bg-indigo-50/50 focus:outline-none focus:border-indigo-600">
+            <option value="">Semua Sesi</option>
+            <option value="Sesi 1">Sesi 1</option>
+            <option value="Sesi 2">Sesi 2</option>
+          </select>
           <select id="filterAngkatan" class="px-3 py-2.5 rounded-xl border border-slate-300 text-sm bg-white focus:outline-none focus:border-red-600">
             <option value="">Semua Angkatan</option>
           </select>
@@ -195,8 +208,8 @@
         </div>
         <div class="grid grid-cols-2 gap-2">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas</label>
-            <input type="text" id="newKelas" class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="IF A" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas (Otomatis deteksi Sesi)</label>
+            <input type="text" id="newKelas" class="w-full px-3 py-2 border rounded-lg text-sm" placeholder="Contoh: IF A PG atau AB B SG" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Agama</label>
@@ -236,6 +249,27 @@
     const db = getFirestore(app);
     const COLLECTION_NAME = "mahasiswa_natal_2026";
 
+    // =========================================================================
+    // LOGIKA PENENTUAN SESI 1 DAN SESI 2 BERDASARKAN KELAS
+    // =========================================================================
+    const SESI_1_SG = new Set([
+      "AB B SG", "BI B SG", "IF C SG", "KB A SG", "KB B SG", "KW B SG", "MH A SG", "MH B SG"
+    ]);
+    const SESI_2_SG = new Set([
+      "AB A SG", "BI A SG", "IF A SG", "IF B SG", "KW A SG", "PGSD A SG", "AG A SG"
+    ]);
+
+    function tentukanSesi(kelasRaw) {
+      const k = String(kelasRaw || "").trim().toUpperCase().replace(/\s+/g, " ");
+      if (k.endsWith(" SR") || SESI_1_SG.has(k)) {
+        return "Sesi 1";
+      }
+      if (k.endsWith(" PG") || SESI_2_SG.has(k)) {
+        return "Sesi 2";
+      }
+      return "Lainnya";
+    }
+
     // State Aplikasi
     let allStudents = [];
     let currentStatusFilter = "ALL";
@@ -255,7 +289,10 @@
       (snapshot) => {
         const list = [];
         snapshot.forEach((docSnap) => {
-          list.push(docSnap.data());
+          const item = docSnap.data();
+          // Hitung sesi secara dinamis agar data lama di Firestore juga otomatis punya sesi
+          item.sesi = item.sesi && item.sesi !== "Lainnya" ? item.sesi : tentukanSesi(item.kelas);
+          list.push(item);
         });
         list.sort((a, b) => (a.no || 99999) - (b.no || 99999));
         allStudents = list;
@@ -304,19 +341,23 @@
           const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: "" });
 
-          const parsed = rows.map((r, idx) => ({
-            no: Number(r["No"]) || idx + 1,
-            nim: String(r["NIM"] || "").trim().replace(/\//g, "-"),
-            nama: String(r["Nama Lengkap"] || r["Nama"] || "").trim(),
-            kelas: String(r["Kelas"] || "-").trim(),
-            angkatan: String(r["Angkatan"] || "-").trim(),
-            prodi: String(r["Program Studi"] || "-").trim(),
-            jk: String(r["Jenis Kelamin"] || "-").trim(),
-            agama: String(r["Agama"] || "-").trim(),
-            hadir: String(r["Status"] || "").toLowerCase() === "hadir",
-            waktuHadir: "",
-            petugas: ""
-          })).filter((m) => m.nim && m.nama);
+          const parsed = rows.map((r, idx) => {
+            const kelasClean = String(r["Kelas"] || "-").trim();
+            return {
+              no: Number(r["No"]) || idx + 1,
+              nim: String(r["NIM"] || "").trim().replace(/\//g, "-"),
+              nama: String(r["Nama Lengkap"] || r["Nama"] || "").trim(),
+              kelas: kelasClean,
+              sesi: tentukanSesi(kelasClean),
+              angkatan: String(r["Angkatan"] || "-").trim(),
+              prodi: String(r["Program Studi"] || "-").trim(),
+              jk: String(r["Jenis Kelamin"] || "-").trim(),
+              agama: String(r["Agama"] || "-").trim(),
+              hadir: String(r["Status"] || "").toLowerCase() === "hadir",
+              waktuHadir: "",
+              petugas: ""
+            };
+          }).filter((m) => m.nim && m.nama);
 
           if (parsed.length === 0) {
             alert("File Excel kosong atau format kolom tidak sesuai (butuh kolom NIM dan Nama Lengkap).");
@@ -375,6 +416,7 @@
     // PENCARIAN & FILTER INSTAN
     // =========================================================================
     const searchInput = document.getElementById("searchInput");
+    const filterSesi = document.getElementById("filterSesi");
     const filterAngkatan = document.getElementById("filterAngkatan");
     const filterProdi = document.getElementById("filterProdi");
 
@@ -384,6 +426,7 @@
       debounceTimer = setTimeout(renderList, 100);
     });
 
+    filterSesi.addEventListener("change", renderList);
     filterAngkatan.addEventListener("change", renderList);
     filterProdi.addEventListener("change", renderList);
 
@@ -427,25 +470,36 @@
       const belumCount = total - hadirCount;
       const persen = total > 0 ? ((hadirCount / total) * 100).toFixed(1) : 0;
 
+      // Hitung statistik Sesi 1 dan Sesi 2
+      const sesi1List = allStudents.filter((s) => s.sesi === "Sesi 1");
+      const sesi1Hadir = sesi1List.filter((s) => s.hadir).length;
+      const sesi2List = allStudents.filter((s) => s.sesi === "Sesi 2");
+      const sesi2Hadir = sesi2List.filter((s) => s.hadir).length;
+
       document.getElementById("statTotal").textContent = total.toLocaleString("id-ID");
       document.getElementById("statHadir").textContent = hadirCount.toLocaleString("id-ID");
       document.getElementById("statBelum").textContent = belumCount.toLocaleString("id-ID");
       document.getElementById("statPersen").textContent = `${persen}%`;
+      document.getElementById("statSesi1").textContent = `${sesi1Hadir.toLocaleString("id-ID")} / ${sesi1List.length.toLocaleString("id-ID")}`;
+      document.getElementById("statSesi2").textContent = `${sesi2Hadir.toLocaleString("id-ID")} / ${sesi2List.length.toLocaleString("id-ID")}`;
 
       const query = searchInput.value.trim().toLowerCase();
+      const sesiVal = filterSesi.value;
       const angkatanVal = filterAngkatan.value;
       const prodiVal = filterProdi.value;
 
       const filtered = allStudents.filter((s) => {
         if (currentStatusFilter === "HADIR" && !s.hadir) return false;
         if (currentStatusFilter === "BELUM" && s.hadir) return false;
+        if (sesiVal && s.sesi !== sesiVal) return false;
         if (angkatanVal && s.angkatan !== angkatanVal) return false;
         if (prodiVal && s.prodi !== prodiVal) return false;
         if (query) {
           return (
             s.nim.toLowerCase().includes(query) ||
             s.nama.toLowerCase().includes(query) ||
-            s.kelas.toLowerCase().includes(query)
+            s.kelas.toLowerCase().includes(query) ||
+            s.sesi.toLowerCase().includes(query)
           );
         }
         return true;
@@ -475,11 +529,21 @@
 
       // Batasi render 50 baris teratas agar HP tetap super responsif
       const slice = filtered.slice(0, 50);
-      container.innerHTML = slice.map((s) => `
+      container.innerHTML = slice.map((s) => {
+        const sesiBadgeClass = s.sesi === "Sesi 1"
+          ? "bg-indigo-600 text-white border-indigo-700"
+          : s.sesi === "Sesi 2"
+            ? "bg-purple-600 text-white border-purple-700"
+            : "bg-slate-600 text-white border-slate-700";
+
+        return `
         <div class="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${s.hadir ? "bg-emerald-50/50" : "hover:bg-slate-50"}">
           <div class="space-y-1.5">
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-mono text-xs font-bold px-2.5 py-1 rounded bg-slate-200 text-slate-700">${s.nim}</span>
+              <span class="text-sm md:text-base font-extrabold px-3 py-0.5 rounded-lg border ${sesiBadgeClass} tracking-wide shadow-xs">
+                ${s.sesi.toUpperCase()}
+              </span>
               <span class="text-sm md:text-base font-extrabold px-3 py-0.5 rounded-lg bg-amber-100 text-amber-900 border border-amber-300 tracking-wide">
                 Kelas ${s.kelas}
               </span>
@@ -508,7 +572,7 @@
             }
           </div>
         </div>
-      `).join("");
+      `}).join("");
     }
 
     // =========================================================================
@@ -526,12 +590,14 @@
       const now = new Date().toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
       const petugas = petugasInput.value.trim() || "Panitia";
       const nimClean = document.getElementById("newNim").value.trim().replace(/\//g, "-");
+      const kelasClean = document.getElementById("newKelas").value.trim() || "-";
 
       const newStudent = {
         no: allStudents.length + 1,
         nim: nimClean,
         nama: document.getElementById("newNama").value.trim(),
-        kelas: document.getElementById("newKelas").value.trim() || "-",
+        kelas: kelasClean,
+        sesi: tentukanSesi(kelasClean),
         angkatan: document.getElementById("newAngkatan").value.trim() || "2026",
         prodi: document.getElementById("newProdi").value.trim() || "-",
         jk: "-",
@@ -566,6 +632,7 @@
         "NIM": s.nim,
         "Nama Lengkap": s.nama,
         "Kelas": s.kelas,
+        "Sesi": s.sesi,
         "Angkatan": s.angkatan,
         "Program Studi": s.prodi,
         "Jenis Kelamin": s.jk,
